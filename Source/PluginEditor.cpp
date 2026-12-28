@@ -109,17 +109,20 @@ Panel::Panel(ModeTrackProcessor& p) : proc(p) {
     setLookAndFeel(&look);
     setSize(W, H);
 
+    // MSVC no resuelve bien "this" en capturas de lambdas anidadas: se crea aquí.
+    const SafePointer<Panel> self(this);
+
     // barra superior
     auto step = [this](int d) {
         const int n = (int) factoryPresets().size();
         currentPreset = (currentPreset + d + n) % n; proc.applyPreset(currentPreset); refreshPresets();
     };
     button("<", { 585, 55, 38, 33 }, [step] { step(-1); }).setName("flat");
-    button("v", { 982, 55, 38, 33 }, [this] {
+    button("v", { 982, 55, 38, 33 }, [this, self] {
         PopupMenu m;
         for (int i = 0; i < (int) factoryPresets().size(); ++i) m.addItem(i + 1, factoryPresets()[(size_t) i].name);
         m.addSeparator(); m.addItem(1000, "Cargar preset...");
-        m.showMenuAsync(PopupMenu::Options().withTargetComponent(this), [safe = SafePointer<Panel>(this)](int r) {
+        m.showMenuAsync(PopupMenu::Options().withTargetComponent(this), [safe = self](int r) {
             if (safe == nullptr || r == 0) return;
             if (r < 1000) { safe->currentPreset = r - 1; safe->proc.applyPreset(r - 1); safe->refreshPresets(); return; }
             safe->chooser = std::make_unique<FileChooser>("Cargar preset", ModeTrackProcessor::presetFolder(), "*.modetrack");
@@ -128,9 +131,9 @@ Panel::Panel(ModeTrackProcessor& p) : proc(p) {
             });
         });
     }).setName("flat");
-    button("SAVE", { 1024, 55, 42, 33 }, [this] {
+    button("SAVE", { 1024, 55, 42, 33 }, [this, self] {
         chooser = std::make_unique<FileChooser>("Guardar preset", ModeTrackProcessor::presetFolder().getChildFile("Mi preset.modetrack"), "*.modetrack");
-        chooser->launchAsync(FileBrowserComponent::saveMode | FileBrowserComponent::warnAboutOverwriting, [safe = SafePointer<Panel>(this)](const FileChooser& fc) {
+        chooser->launchAsync(FileBrowserComponent::saveMode | FileBrowserComponent::warnAboutOverwriting, [safe = self](const FileChooser& fc) {
             if (safe != nullptr && fc.getResult() != File()) { safe->proc.savePreset(fc.getResult().withFileExtension("modetrack")); safe->repaint(); }
         });
     }).setName("flat");
@@ -179,10 +182,10 @@ Panel::Panel(ModeTrackProcessor& p) : proc(p) {
     toggle(p_limiterOn, "LIMITER", { 1374, 741, 104, 27 }, teal);
 
     // navegador de presets
-    button("PRESETS", { 48, 798, 90, 24 }, [this] {
+    button("PRESETS", { 48, 798, 90, 24 }, [this, self] {
         static const StringArray cats { "TODOS", "TOP", "VOCAL", "RAP", "TRAP", "REGGAETON", "POP", "R&B", "MALE VOCAL", "FEMALE VOCAL" };
         PopupMenu m; for (int i = 0; i < cats.size(); ++i) m.addItem(i + 1, cats[i]);
-        m.showMenuAsync(PopupMenu::Options().withTargetComponent(this), [safe = SafePointer<Panel>(this)](int r) {
+        m.showMenuAsync(PopupMenu::Options().withTargetComponent(this), [safe = self](int r) {
             if (safe == nullptr || r == 0) return;
             safe->category = r == 1 ? String() : cats[r - 1]; safe->page = 0; safe->refreshPresets();
         });
