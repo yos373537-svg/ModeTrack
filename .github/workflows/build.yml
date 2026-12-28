@@ -1,0 +1,14 @@
+name: Compilar ModeTrack (Windows x64)
+on: [push, workflow_dispatch]
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -B build -G "Visual Studio 17 2022" -A x64
+      - run: cmake --build build --config Release --parallel
+      - run: ctest --test-dir build -C Release --output-on-failure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ModeTrack-VST3-Windows-x64
+          path: build/ModeTrack_artefacts/Release/VST3/
